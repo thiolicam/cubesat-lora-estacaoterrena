@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Rascunho de 10/11/2026, atualizado em 15/12/2026. Cobre o MVP e os comandos. A diversidade (semana 7) e a campanha final (S9.3) entram depois.
+Rascunho de 10/11/2026, atualizado em 15/12/2026. Cobre o MVP e os comandos. A diversidade (semana 7) e o restante da campanha final (S9.3) entram depois.
 
 ## Sistema testado
 
@@ -22,6 +22,8 @@ Rascunho de 10/11/2026, atualizado em 15/12/2026. Cobre o MVP e os comandos. A d
 | T6 Aceitação | Aprovado | 1 h 2 min contínuos; 99,3% de recepção (1.809 de 1.822); no máximo 4 s sem pacotes |
 | T7 Comandos | Aprovado | 5 comandos confirmados em menos de 1 s; ACK em cerca de -50 dBm; "sem resposta" em 10,5 s |
 | S8.5 Teste de 2 horas | Em andamento | Refeito em 15/12, com início às 16:03, gravando no MongoDB Atlas. A tentativa de 10/11 parou em 6 min 40 s: o notebook dormiu ao apagar a tela |
+
+Na campanha final, as funções 1 a 6 de 16 (telemetria, CRC, MQTT, banco, API e dashboard) foram aprovadas em 15/12. As evidências estão em [campanha-final.md](campanha-final.md).
 
 Detalhes de cada teste em [TESTMVP.md](../TESTMVP.md); o relatório completo do ensaio de 1 hora está em [ensaio-mvp.md](ensaio-mvp.md).
 
@@ -51,4 +53,4 @@ Detalhes de cada teste em [TESTMVP.md](../TESTMVP.md); o relatório completo do 
 
 - Refazer o teste de 2 horas (S8.5) e acrescentar o resultado.
 - Comparar antenas e frequências com um receptor (S7.2, S7.3 e S7.5), seguindo o [roteiro](comparacao-receptores.md), e confirmar com a orientação se essa versão reduzida é aceita.
-- Campanha final de testes (S9.3).
+- Funções 7 a 16 da campanha final (S9.3).

@@ -11,7 +11,7 @@ Das 54 atividades do cronograma, 43 estão concluídas, contando este plano. Fal
 | 1. Estabilidade | S8.5 teste de 2 horas, S8.6 correções | 4 | Teste iniciado em 15/12, às 16:03, gravando no MongoDB Atlas |
 | 2. Diversidade | S7.1 receptores, S7.2 antenas, S7.3 frequências, S7.5 comparação | 15 | Versão reduzida, com 2 conjuntos: [roteiro](comparacao-receptores.md) |
 | 3. Campanha final | S9.3 | 5 | [Checklist](campanha-final.md) pronto para preencher |
-| 4. Relatório e organização | S9.4 relatório, S9.6 revisão do repositório | 5 | Rascunho em [relatorio-testes.md](relatorio-testes.md) |
+| 4. Relatório e organização | S9.4 relatório, S9.6 revisão do repositório | 5 | Relatório de Iniciação Científica escrito, à espera dos resultados finais; testes em [relatorio-testes.md](relatorio-testes.md) |
 | 5. Apresentações | S5.5 MVP, S9.5 demonstração final | 6 | Roteiros prontos: [MVP](demo-mvp.md) e [final](demo-final.md); falta apresentar |
 
 ## Diversidade: o que dá para fazer com cada quantidade de placas

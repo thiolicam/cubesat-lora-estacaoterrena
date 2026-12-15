@@ -80,7 +80,7 @@ $env:ESTACAO_SERIAL = "COM4"; python server/serial_bridge.py
 python dashboard/dashboard.py
 ```
 
-Os testes de bancada estão em [TESTMVP.md](TESTMVP.md), o checklist final em [docs/campanha-final.md](docs/campanha-final.md), e as demonstrações em [docs/demo-mvp.md](docs/demo-mvp.md) e [docs/demo-final.md](docs/demo-final.md). O relatório de um teste sai de `server/relatorio_testes.py`.
+Os testes de bancada estão em [TESTMVP.md](TESTMVP.md), o checklist final em [docs/campanha-final.md](docs/campanha-final.md), e as demonstrações em [docs/demo-mvp.md](docs/demo-mvp.md) e [docs/demo-final.md](docs/demo-final.md). O relatório de um teste sai de `server/relatorio_testes.py`, e a verificação dos comandos, de `server/verificar_comandos.py`.
 
 ## Banco de dados
 O banco padrão é o **MongoDB**, que no Windows roda como serviço e inicia sozinho:
