@@ -1,34 +1,36 @@
 # Plano pós-MVP
 
-Proposta de 10/11/2026 para as atividades que faltam (S5.6). As horas são as do cronograma original. As datas dependem do novo prazo, que ainda precisa ser combinado com a orientação.
+Atividades que faltam para encerrar o projeto (S5.6). Revisto em 15/12/2026; a primeira versão é de 10/11/2026. As horas são as do cronograma original, que terminava em 6/9/2026.
 
 ## Situação
 
-Das 54 atividades do cronograma, 42 estão concluídas. Faltam 12, que somam cerca de 35 horas planejadas.
+Das 54 atividades do cronograma, 43 estão concluídas, contando este plano. Faltam 11:
 
-## Decisões necessárias antes de começar
-
-1. **Novo prazo de entrega.** O cronograma original terminava em 6/9/2026.
-2. **Hardware para a diversidade.** A semana 7 pede pelo menos três receptores. Cada receptor e o CubeSat precisam de uma placa LION, um ESP32 e uma antena, ou seja, pelo menos 4 conjuntos. Hoje há 2 funcionando.
-3. **Diversidade de frequência.** O CubeSat tem um único RFM95, que transmite em uma frequência de cada vez. As opções são o CubeSat alternar as frequências ou usar um segundo transmissor.
-
-## Sequência proposta
-
-| Etapa | Atividades | Horas | Depende de |
+| Etapa | Atividades | Horas | Situação |
 |---|---|---|---|
-| 1. Fechar o MVP | S5.5 demonstração, S5.6 este plano | 5 | Nada |
-| 2. Estabilidade | S8.5 teste de 2 horas, S8.6 correções | 4 | Nada; o teste está em andamento |
-| 3. Diversidade de antenas | S7.1 preparar receptores, S7.2 antenas | 8 | Decisão 2 |
-| 4. Diversidade de frequência | S7.3 frequências | 4 | Decisões 2 e 3 |
-| 5. Comparação | S7.5 RSSI e SNR por receptor | 3 | Etapas 3 e 4 |
-| 6. Validação final | S9.3 campanha, S9.4 relatório, S9.5 demonstração final, S9.6 revisão do repositório | 13 | Etapas 3 a 5 |
+| 1. Estabilidade | S8.5 teste de 2 horas, S8.6 correções | 4 | Teste iniciado em 15/12, às 16:03, gravando no MongoDB Atlas |
+| 2. Diversidade | S7.1 receptores, S7.2 antenas, S7.3 frequências, S7.5 comparação | 15 | Versão reduzida, com 2 conjuntos: [roteiro](comparacao-receptores.md) |
+| 3. Campanha final | S9.3 | 5 | [Checklist](campanha-final.md) pronto para preencher |
+| 4. Relatório e organização | S9.4 relatório, S9.6 revisão do repositório | 5 | Rascunho em [relatorio-testes.md](relatorio-testes.md) |
+| 5. Apresentações | S5.5 MVP, S9.5 demonstração final | 6 | Roteiros prontos: [MVP](demo-mvp.md) e [final](demo-final.md); falta apresentar |
 
-As etapas 1 e 2 podem ser feitas já. O software das etapas 3 a 5 está pronto e testado com receptores simulados: falta montar o hardware e medir.
+## Diversidade: o que dá para fazer com cada quantidade de placas
 
-## Já adiantado
+**A equipe tem 2 conjuntos** (confirmado em 15/12/2026), então vale a primeira linha da tabela.
 
-- Consolidação de pacotes de vários receptores e cálculo do ganho de diversidade (S7.4).
-- Configuração de receptor e frequência na gravação de cada placa, e documentação para operar mais de um receptor (S7.6).
-- Estatísticas por receptor, frequência e hora, com filtros no dashboard (S8.1 a S8.4).
-- Protocolo e instalação documentados (S9.1, S9.2).
-- Rascunho do relatório de testes (S9.4), em [relatorio-testes.md](relatorio-testes.md).
+Um conjunto é uma LION, um ESP32 e uma antena. O CubeSat usa um, e cada receptor, outro.
+
+| Conjuntos | O que é possível | Critério do cronograma |
+|---|---|---|
+| 2 | Comparar antenas e frequências uma de cada vez, com o mesmo receptor. Dá RSSI e SNR reais por configuração, mas não o ganho de diversidade, que exige recepção simultânea | Não atende S7.1, S7.2 e S7.3; S7.5 fica parcial |
+| 3 | Dois receptores simultâneos: diversidade de antenas completa | Atende S7.2; S7.1 pede três receptores |
+| 4 ou mais | Três receptores simultâneos | Atende S7.1 e S7.2 |
+
+**Diversidade de frequência (S7.3):** o CubeSat tem um único RFM95, que transmite em uma frequência de cada vez. Para dois receptores em frequências diferentes ouvirem o mesmo pacote, é preciso um segundo transmissor ou mudar o firmware para repetir cada pacote nas duas frequências.
+
+O que não puder ser feito com as placas disponíveis entra no relatório como limitação, e a orientação decide se aceita.
+
+## Decisões pendentes
+
+1. Se a orientação aceita a comparação reduzida no lugar de S7.1, S7.2 e S7.3.
+2. Data da apresentação.

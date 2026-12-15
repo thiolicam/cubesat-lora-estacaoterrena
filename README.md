@@ -4,9 +4,9 @@ Protótipo de estação terrena para recepção de telemetria e envio de comando
 
 ## Estrutura do Projeto
 - `firmware/`: Código C/C++ do ESP32 para o CubeSat, a estação terrena e o teste de pinagem
-- `server/`: Ponte serial (MQTT e SQLite), protocolo e simulador
+- `server/`: Ponte serial (MQTT e MongoDB), protocolo e simulador
 - `dashboard/`: API e interface web em Flask
-- `docs/`: Especificação do protocolo e tópicos MQTT
+- `docs/`: Protocolo e tópicos MQTT, relatórios de teste, plano e roteiros de demonstração
 - `TESTMVP.md`: Roteiro de teste de bancada
 - `tests/`: Testes automatizados
 
@@ -80,7 +80,7 @@ $env:ESTACAO_SERIAL = "COM4"; python server/serial_bridge.py
 python dashboard/dashboard.py
 ```
 
-Os testes de bancada estão em [TESTMVP.md](TESTMVP.md), a demonstração em [docs/demo-mvp.md](docs/demo-mvp.md) e o relatório de um teste sai de `server/relatorio_testes.py`.
+Os testes de bancada estão em [TESTMVP.md](TESTMVP.md), o checklist final em [docs/campanha-final.md](docs/campanha-final.md), e as demonstrações em [docs/demo-mvp.md](docs/demo-mvp.md) e [docs/demo-final.md](docs/demo-final.md). O relatório de um teste sai de `server/relatorio_testes.py`.
 
 ## Banco de dados
 O banco padrão é o **MongoDB**, que no Windows roda como serviço e inicia sozinho:
@@ -90,6 +90,8 @@ winget install MongoDB.Server
 ```
 
 Os dados das placas ficam no banco `estacao`, e os da simulação, no `estacao_sim`. Cada pacote recebido é um documento na coleção `pacotes`, e cada comando, um documento em `comandos`. Para ver os dados, use o [MongoDB Compass](https://www.mongodb.com/products/tools/compass) em `mongodb://127.0.0.1:27017`.
+
+Para usar o **MongoDB Atlas** (nuvem), rode `venv\Scripts\python server\configurar_atlas.py USUARIO ENDERECO.mongodb.net`: ele pede a senha, testa a conexão e cria o `.env` (o formato está em `.env.example`). O `.env` fica fora do Git: nunca coloque a senha em outro arquivo. O IP da rede em uso precisa estar liberado em *Network Access*. Se a internet cair, a ponte guarda os pacotes na memória e grava quando a conexão voltar, desde que não seja encerrada antes.
 
 O **SQLite** continua disponível, sem servidor: defina `ESTACAO_BANCO=sqlite`, e os dados vão para os arquivos `estacao.db` e `estacao_sim.db`. Os testes automatizados usam o SQLite, e os testes de contrato conferem que as duas versões se comportam igual.
 
