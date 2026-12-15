@@ -26,7 +26,7 @@ pip install -r requirements.txt
 ```
 
 ## Como rodar sem as placas
-`simular.py` inicia o simulador da estação terrena, a ponte serial e o dashboard. Os dados vão para `estacao_sim.db`, recriado a cada execução, e não para o `estacao.db` real.
+`simular.py` inicia o simulador da estação terrena, a ponte serial e o dashboard. Os dados vão para o banco `estacao_sim`, recriado a cada execução, e não para o `estacao`, que guarda os dados das placas.
 
 ```bash
 python simular.py

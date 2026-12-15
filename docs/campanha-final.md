@@ -2,7 +2,7 @@
 
 Checklist de aprovação de cada função do sistema (S9.3). Preencha **Resultado** com "Aprovado", "Reprovado" ou "Não testado" e anote a evidência. Um teste feito com o simulador não vale como teste com as placas: registre como "Simulado".
 
-**Data:** ____ **Commit:** ____ **Responsáveis:** ____
+**Data:** 15/12/2026 **Commit:** `b0b494a` **Responsáveis:** ____
 
 ## Preparação
 
@@ -14,14 +14,16 @@ Checklist de aprovação de cada função do sistema (S9.3). Preencha **Resultad
 
 ## Funções
 
+As funções 1 a 6 foram testadas durante o teste de 2 horas, só com observação. As outras mexem nas placas ou interrompem os pacotes, então ficam para depois dele.
+
 | # | Função | Como testar | Aprovado se | Resultado | Evidência |
 |---|---|---|---|---|---|
-| 1 | Telemetria | Deixar transmitindo por 5 min | Pacotes a cada 2 s, com RSSI e SNR | | |
-| 2 | CRC e descarte | Conferir os contadores `invalidos` e `estranhos` | Pacotes inválidos ou de outros aparelhos não entram no banco | | |
-| 3 | MQTT | Assinar `cubesat/#` e `groundstation/#` | Chegam mensagens em dado bruto, decodificado, enlace e status | | |
-| 4 | Banco | Comparar um documento com o `raw` dele | Tensão, corrente, temperatura e contador iguais | | |
-| 5 | API | Abrir `/api/telemetria/ultima` e `/api/estatisticas` | JSON válido e igual ao dashboard | | |
-| 6 | Dashboard | Observar por 2 min | Atualiza sozinho; filtros e estatísticas funcionam | | |
+| 1 | Telemetria | Deixar transmitindo por 5 min | Pacotes a cada 2 s, com RSSI e SNR | Aprovado | 16:03 às 16:36: 929 de 930 pacotes, no máximo 4 s entre dois; RSSI -35 dBm, SNR 9,6 dB |
+| 2 | CRC e descarte | Conferir os contadores `invalidos` e `estranhos` | Pacotes inválidos ou de outros aparelhos não entram no banco | Aprovado | 30 pacotes de outro aparelho ignorados e nenhum inválido no período. Um pacote real com um bit trocado foi recusado pelo decodificador do servidor; nas placas, o descarte foi visto nos testes de novembro |
+| 3 | MQTT | Assinar `cubesat/#` e `groundstation/#` | Chegam mensagens em dado bruto, decodificado, enlace e status | Aprovado | 60 s de escuta: 28 de 28 pacotes nos três tópicos de dados, e o status "online" |
+| 4 | Banco | Comparar um documento com o `raw` dele | Tensão, corrente, temperatura e contador iguais | Aprovado | Os 929 pacotes gravados no Atlas conferem com o próprio `raw` |
+| 5 | API | Abrir `/api/telemetria/ultima` e `/api/estatisticas` | JSON válido e igual ao dashboard | Aprovado | Respostas em JSON; filtros por receptor e frequência corretos; mesmos números do dashboard |
+| 6 | Dashboard | Observar por 2 min | Atualiza sozinho; filtros e estatísticas funcionam | Aprovado | Observado por 2 min: atualizou sozinho, sem erros no navegador; filtro por receptor e estatísticas por hora funcionam |
 | 7 | Solicitar telemetria | Botão no dashboard | Confirmado, e chega um pacote | | |
 | 8 | Desativar e ativar envio | Botões no dashboard | Os pacotes param e voltam | | |
 | 9 | Alterar intervalo | Mudar para 5 s | Pacotes a cada 5 s | | |
