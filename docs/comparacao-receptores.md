@@ -28,6 +28,8 @@ A etapa 3 repete a primeira. Se as duas derem RSSI parecido, a diferença da eta
 
 A posição da antena muda a polarização do sinal recebido. Ela substitui a segunda antena quando só há duas.
 
+Entre as etapas 3 e 4, dá para fazer o [teste de alcance](roteiro-alcance.md), um extra que usa a mesma configuração da etapa 3.
+
 Os comandos de gravação estão no [README](../README.md#como-operar-mais-de-um-receptor). Encerre a ponte antes de gravar a estação e abra-a de novo depois. No fim, volte as duas placas para 915 MHz.
 
 ## Resultado
