@@ -4,7 +4,10 @@ import sqlite3
 
 from banco_comum import (
     CAMPOS_GRAVADOS, CAMPOS_LIDOS, CONFIRMADO, ENVIADO, EXPIRADO, PENDENTE, REJEITADO, SEM_RESPOSTA,
+    agora,
 )
+
+ERROS_TEMPORARIOS = (sqlite3.OperationalError,)  # vale tentar de novo
 
 # Nome e tipo de cada coluna que veio depois da primeira versão da tabela
 COLUNAS_ADICIONADAS = {
@@ -90,12 +93,9 @@ def _executar(caminho, sql, parametros=()):
 # ---------- Pacotes ----------
 
 def gravar_pacote(caminho, dados):
-    marcadores = ", ".join("?" for _ in CAMPOS_GRAVADOS)
-    _executar(
-        caminho,
-        f"INSERT INTO pacotes ({', '.join(CAMPOS_GRAVADOS)}) VALUES ({marcadores})",
-        [dados.get(campo) for campo in CAMPOS_GRAVADOS],
-    )
+    marcadores = ", ".join("?" for _ in CAMPOS_LIDOS)
+    valores = [dados.get(campo) for campo in CAMPOS_GRAVADOS] + [dados.get("data_hora") or agora()]
+    _executar(caminho, f"INSERT INTO pacotes ({', '.join(CAMPOS_LIDOS)}) VALUES ({marcadores})", valores)
 
 
 def buscar_pacotes(caminho, limite=None, receptor=None, frequencia=None):

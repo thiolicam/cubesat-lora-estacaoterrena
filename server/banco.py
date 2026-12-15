@@ -29,6 +29,7 @@ else:
 preparar_banco = _versao.preparar_banco          # cria tabelas/coleções e índices
 apagar_banco = _versao.apagar_banco              # apaga tudo (usado pela simulação ao iniciar)
 descrever = _versao.descrever                    # nome para mostrar nas mensagens
+ERROS_TEMPORARIOS = _versao.ERROS_TEMPORARIOS    # banco fora do ar ou ocupado: vale tentar de novo
 
 gravar_pacote = _versao.gravar_pacote            # grava um pacote recebido
 buscar_pacotes = _versao.buscar_pacotes          # pacotes recentes, em ordem cronológica, com filtros

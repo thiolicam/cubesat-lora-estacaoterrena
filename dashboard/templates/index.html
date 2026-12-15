@@ -209,7 +209,7 @@ const el = (id) => document.getElementById(id);
 const numero = (v, casas = 0) =>
   v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 const comUnidade = (v, m) => (v === null || v === undefined ? "–" : `${numero(v, m.casas)} ${m.unidade}`);
-const instante = (texto) => Date.parse(texto.replace(" ", "T") + "Z"); // SQLite grava em UTC
+const instante = (texto) => Date.parse(texto.replace(" ", "T") + "Z"); // o banco grava em UTC
 const hora = (ms) => new Date(ms).toLocaleTimeString("pt-BR");
 
 function criarSvg(nome, atributos = {}, pai = null) {

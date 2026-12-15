@@ -2,7 +2,8 @@
 
 O "caminho" usado pelo resto do sistema vira o nome do banco no MongoDB: estacao.db usa o
 banco "estacao", e estacao_sim.db, o "estacao_sim". O endereço do servidor vem de
-ESTACAO_MONGO_URI (padrão: mongodb://127.0.0.1:27017).
+ESTACAO_MONGO_URI, definida no ambiente ou no arquivo .env da raiz (padrão: mongodb://127.0.0.1:27017).
+O endereço do Atlas tem senha: ele só pode ficar no .env, que o Git ignora.
 
 Coleções:
 - pacotes: um documento por recepção, com "seq" crescente para manter a ordem de chegada
@@ -13,15 +14,35 @@ import os
 import re
 
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
+from pymongo.errors import ConnectionFailure
 
 from banco_comum import (
     CAMPOS_COMANDO, CAMPOS_GRAVADOS, CAMPOS_LIDOS, CONFIRMADO, ENVIADO, EXPIRADO, PENDENTE, REJEITADO,
     SEM_RESPOSTA, agora,
 )
 
-URI = os.environ.get("ESTACAO_MONGO_URI", "mongodb://127.0.0.1:27017")
-# Sem o servidor, falha em poucos segundos em vez de travar a ponte
-ESPERA_SERVIDOR_MS = 3000
+ARQUIVO_ENV = os.path.join(os.path.dirname(__file__), "..", ".env")
+
+
+def ler_uri(arquivo=ARQUIVO_ENV):
+    """O ambiente vale mais que o .env, e sem nenhum dos dois o servidor é o local."""
+    if os.environ.get("ESTACAO_MONGO_URI"):
+        return os.environ["ESTACAO_MONGO_URI"]
+    if os.path.exists(arquivo):
+        with open(arquivo, encoding="utf-8-sig") as linhas:
+            for linha in linhas:
+                nome, _, valor = linha.partition("=")
+                valor = valor.strip().strip("\"'")
+                if nome.strip() == "ESTACAO_MONGO_URI" and valor:
+                    return valor
+    return "mongodb://127.0.0.1:27017"
+
+
+URI = ler_uri()
+NA_NUVEM = URI.startswith("mongodb+srv://")
+# Sem o servidor, falha em poucos segundos em vez de travar a ponte; o Atlas demora mais a responder
+ESPERA_SERVIDOR_MS = 10000 if NA_NUVEM else 3000
+ERROS_TEMPORARIOS = (ConnectionFailure,)  # vale tentar de novo
 _clientes = {}
 
 
@@ -65,7 +86,7 @@ def apagar_banco(caminho):
 
 
 def descrever(caminho):
-    return f"MongoDB {nome_do_banco(caminho)}"
+    return f"MongoDB {'Atlas ' if NA_NUVEM else ''}{nome_do_banco(caminho)}"
 
 
 # ---------- Pacotes ----------
@@ -73,7 +94,7 @@ def descrever(caminho):
 def gravar_pacote(caminho, dados):
     banco = _banco(caminho)
     documento = {campo: dados.get(campo) for campo in CAMPOS_GRAVADOS}
-    documento["data_hora"] = agora()
+    documento["data_hora"] = dados.get("data_hora") or agora()
     documento["seq"] = _proximo_numero(banco, "pacotes")
     banco.pacotes.insert_one(documento)
 

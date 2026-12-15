@@ -6,3 +6,5 @@ Definido aqui, antes de qualquer import, também vale para os processos que os t
 import os
 
 os.environ.setdefault("ESTACAO_BANCO", "sqlite")
+# Os testes criam e apagam bancos: nunca podem usar o endereço do Atlas que estiver no .env
+os.environ["ESTACAO_MONGO_URI"] = "mongodb://127.0.0.1:27017"

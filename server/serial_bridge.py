@@ -1,5 +1,6 @@
 import json
 import os
+import queue
 import threading
 import time
 
@@ -7,12 +8,14 @@ import paho.mqtt.client as mqtt
 import serial
 
 import banco
+from banco_comum import agora
 
 # 1. Porta serial da Estação Terrena
 # Ex: "COM3" no Windows, "/dev/ttyUSB0" no Linux ou "socket://127.0.0.1:7000" no simulador
 PORTA_SERIAL = os.environ.get("ESTACAO_SERIAL", "COM3")
 BAUD_RATE = 115200
 ESPERA_LEITURA_S = 0.2  # intervalo máximo para verificar se há comando na fila
+BUFFER_SERIAL = 65536  # bytes guardados pelo sistema enquanto a ponte espera o banco
 ESPERA_RECONEXAO_S = 2  # se a porta cair, tenta reabrir nesse intervalo
 
 # 2. Broker MQTT local e tópicos definidos em docs/protocolo.md
@@ -28,14 +31,19 @@ TOPICO_COMANDO = "cubesat/command/send"
 TOPICO_ACK = "cubesat/command/ack"
 ESPERA_CONEXAO_MQTT = 2  # segundos
 
-# 3. Banco de dados SQLite unificado (estacao.db na raiz do projeto)
+# 3. Banco de dados: no MongoDB, o banco "estacao"; no SQLite, o arquivo estacao.db
 DB_PATH = os.environ.get("ESTACAO_DB", os.path.join(os.path.dirname(__file__), '..', 'estacao.db'))
 
 # 4. Comandos: quanto esperar pelo ACK e por quanto tempo um pendente ainda pode ser enviado
 ESPERA_ACK_S = int(os.environ.get("ESTACAO_ESPERA_ACK", "10"))
 VALIDADE_PENDENTE_S = 30
+# A placa imprime cerca de 15 linhas por pacote: consultar a fila a cada linha atrasaria a leitura
+INTERVALO_COMANDOS_S = 0.5
+PAUSA_COMANDOS_S = 15  # sem resposta do banco, quanto esperar para consultar a fila de novo
 
 TIPO_ACK = 3
+# Sem estes campos, a linha veio de outro firmware, e gravá-la criaria um registro vazio
+CAMPOS_OBRIGATORIOS = ("cubesat_id", "tipo", "contador")
 CAMPOS_ENLACE = ("receptor_id", "frequencia_mhz", "rssi", "snr", "validos", "invalidos", "estranhos")
 
 # Com vários receptores há uma ponte por estação, mas só uma pode transmitir os comandos
@@ -78,12 +86,64 @@ def mensagens_telemetria(dados):
     return mensagens
 
 
+class Gravador:
+    """Grava em segundo plano, na ordem, e repete até conseguir.
+
+    Com o banco na nuvem, a internet pode cair: os dados esperam na memória, e a ponte continua
+    lendo a placa. O que ainda estiver esperando quando a ponte for encerrada se perde.
+    """
+
+    def __init__(self, espera_s=ESPERA_RECONEXAO_S):
+        self.espera_s = espera_s
+        self.fila = queue.Queue()
+        self.falhando = False
+        threading.Thread(target=self._trabalhar, daemon=True).start()
+
+    def adicionar(self, gravacao):
+        self.fila.put(gravacao)
+
+    def _trabalhar(self):
+        while True:
+            gravacao = self.fila.get()
+            while True:
+                try:
+                    gravacao()
+                    break
+                except banco.ERROS_TEMPORARIOS as e:
+                    if not self.falhando:
+                        print(f"❌ [Erro no banco] {type(e).__name__}. Os pacotes ficam guardados na memória, "
+                              "e a ponte segue tentando gravar.")
+                    self.falhando = True
+                    time.sleep(self.espera_s)
+                except Exception as e:
+                    # Um erro nos próprios dados se repetiria para sempre e seguraria a fila
+                    print(f"❌ [Erro no banco] Falha ao gravar o pacote: {e}")
+                    break
+            if self.falhando:
+                print(f"✅ [Banco] Gravação retomada; {self.fila.qsize()} na espera.")
+                self.falhando = False
+            self.fila.task_done()
+
+    def encerrar(self, limite_s=5):
+        """Espera o que falta gravar; devolve quantas gravações ficaram de fora."""
+        fim = time.monotonic() + limite_s
+        while self.fila.unfinished_tasks and time.monotonic() < fim:
+            time.sleep(0.05)
+        return self.fila.unfinished_tasks
+
+
+gravador = Gravador()
+
+
 def salvar_no_banco(dados):
-    try:
+    # A hora é a da recepção, mesmo que a gravação só aconteça minutos depois
+    dados = {**dados, "data_hora": agora()}
+
+    def gravar():
         banco.gravar_pacote(DB_PATH, dados)
         print(f"💾 [Banco] Pacote gravado com sucesso em {banco.descrever(DB_PATH)}!")
-    except Exception as e:
-        print(f"❌ [Erro no banco] Falha ao gravar o pacote: {e}")
+
+    gravador.adicionar(gravar)
 
 
 def publicar(cliente, mensagens, descricao):
@@ -115,7 +175,7 @@ def criar_cliente_mqtt():
     cliente.loop_start()
     if not conectado.wait(ESPERA_CONEXAO_MQTT):
         print(f"⚠️ Aviso: Broker MQTT indisponível em {BROKER}:{PORTA_MQTT}. "
-              "Os dados serão salvos no SQLite, e a ponte seguirá tentando conectar.")
+              "Os dados serão salvos no banco, e a ponte seguirá tentando conectar.")
     return cliente
 
 
@@ -128,14 +188,17 @@ def encerrar_cliente_mqtt(cliente):
 
 
 def processar_ack(cliente, dados):
-    encontrado = banco.registrar_ack(
-        DB_PATH, dados.get("comando_id"), dados.get("status"),
-        dados.get("rssi"), dados.get("snr"), dados.get("receptor_id"),
-    )
-    if encontrado:
-        print(f"📨 ACK do comando {dados.get('comando_id')}: status {dados.get('status')}")
-    else:
-        print(f"⚠️ ACK ignorado: nenhum comando {dados.get('comando_id')} aguardava resposta.")
+    def registrar():
+        encontrado = banco.registrar_ack(
+            DB_PATH, dados.get("comando_id"), dados.get("status"),
+            dados.get("rssi"), dados.get("snr"), dados.get("receptor_id"),
+        )
+        if encontrado:
+            print(f"📨 ACK do comando {dados.get('comando_id')}: status {dados.get('status')}")
+        else:
+            print(f"⚠️ ACK ignorado: nenhum comando {dados.get('comando_id')} aguardava resposta.")
+
+    gravador.adicionar(registrar)
     publicar(cliente, [(TOPICO_ACK, json.dumps(dados))], "Confirmação de comando")
 
 
@@ -150,6 +213,11 @@ def processar_linha(cliente, linha):
         return
     if dados.get("tipo") == TIPO_ACK:
         processar_ack(cliente, dados)
+        return
+    faltando = [campo for campo in CAMPOS_OBRIGATORIOS if dados.get(campo) is None]
+    if faltando:
+        print(f"⚠️ Pacote ignorado: faltam os campos {', '.join(faltando)}. "
+              "Confira se a placa está com o firmware de firmware/ground-station.")
         return
     salvar_no_banco(dados)
     publicar(cliente, mensagens_telemetria(dados), f"Telemetria do pacote {dados.get('contador')}")
@@ -177,20 +245,30 @@ def atender_porta(cliente):
     serial_esp32 = serial.serial_for_url(PORTA_SERIAL, BAUD_RATE, timeout=ESPERA_LEITURA_S)
     try:
         print(f"✅ Conectado à porta serial {PORTA_SERIAL}. Aguardando pacotes...")
+        if hasattr(serial_esp32, "set_buffer_size"):
+            serial_esp32.set_buffer_size(rx_size=BUFFER_SERIAL)
         leitor = LeitorDeLinhas(serial_esp32)
+        proxima_consulta = 0
         while True:
             linha = leitor.ler()
             if linha:
                 processar_linha(cliente, linha)
-            if ENVIA_COMANDOS:
-                atender_comandos(cliente, serial_esp32)
+            # Sem o banco não há fila de comandos para consultar, e cada tentativa pararia a leitura
+            if ENVIA_COMANDOS and not gravador.falhando and time.monotonic() >= proxima_consulta:
+                proxima_consulta = time.monotonic() + INTERVALO_COMANDOS_S
+                try:
+                    atender_comandos(cliente, serial_esp32)
+                except banco.ERROS_TEMPORARIOS as e:
+                    print(f"⚠️ [Comandos] Banco indisponível ({type(e).__name__}); nova consulta em "
+                          f"{PAUSA_COMANDOS_S} s.")
+                    proxima_consulta = time.monotonic() + PAUSA_COMANDOS_S
     finally:
         serial_esp32.close()
 
 
 def main():
     banco.preparar_banco(DB_PATH)
-    print("--- Iniciando Ponte Serial -> MQTT & SQLite ---")
+    print(f"--- Iniciando Ponte Serial -> MQTT & {banco.descrever(DB_PATH)} ---")
     cliente = criar_cliente_mqtt()
     ultimo_erro = None
     try:
@@ -212,6 +290,9 @@ def main():
     except KeyboardInterrupt:
         print("\n🛑 Ponte Serial encerrada pelo utilizador.")
     finally:
+        perdidos = gravador.encerrar()
+        if perdidos:
+            print(f"⚠️ {perdidos} gravações não chegaram ao banco antes do encerramento.")
         encerrar_cliente_mqtt(cliente)
 
 
